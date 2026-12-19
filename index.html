@@ -15,9 +15,9 @@ input,select{font-size:16px;padding:11px;box-sizing:border-box;border:1px solid 
 <script>
 const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));let K,rows=[];
 async function dec(buf){const u=new Uint8Array(buf);return crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},K,u.slice(12));}
-async function unlock(){const e=document.getElementById('err');e.textContent='Opening…';try{
-const o=await (await fetch('keys/owner.json',{cache:'no-store'})).json(),sl=await (await fetch('keys/sealed.json',{cache:'no-store'})).json();
-const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(document.getElementById('pw').value),'PBKDF2',false,['deriveKey']);
+async function unlock(){const e=document.getElementById('err');e.textContent='Opening…';let o,sl;try{o=await (await fetch('keys/owner.json',{cache:'no-store'})).json();sl=await (await fetch('keys/sealed.json',{cache:'no-store'})).json();}catch(x){e.textContent='Could not load the page. Check your internet and try again.';return;}
+if(!(window.crypto&&crypto.subtle)){e.textContent='This browser cannot open the page. Please use Chrome.';return;}try{
+const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(document.getElementById('pw').value.normalize('NFC').trim()),'PBKDF2',false,['deriveKey']);
 const w=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(o.salt),iterations:o.iter,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
 const priv=await crypto.subtle.importKey('pkcs8',await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(o.iv)},w,b64(o.encPriv)),{name:'ECDH',namedCurve:'P-256'},false,['deriveBits']);
 const eph=await crypto.subtle.importKey('spki',b64(sl.eph),{name:'ECDH',namedCurve:'P-256'},false,[]);

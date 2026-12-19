@@ -1,6 +1,7 @@
 // Runs in GitHub Actions only. Makes the owner's key pair; the private half is locked with SITE_PASSWORD.
 import { webcrypto as c, randomBytes } from 'node:crypto'; import fs from 'node:fs';
-const pw = process.env.SITE_PASSWORD || '';
+const raw = (process.env.SITE_PASSWORD || '').normalize('NFC'); const pw = raw.trim();
+if (raw !== pw) console.log('Note: spaces or a new line at the start or end of the password were removed.');
 if (pw.length < 8) { console.error('Add a repository secret named SITE_PASSWORD (8+ characters) first.'); process.exit(1); }
 const kp = await c.subtle.generateKey({name:'ECDH', namedCurve:'P-256'}, true, ['deriveBits']);
 const pub = Buffer.from(await c.subtle.exportKey('spki', kp.publicKey));
