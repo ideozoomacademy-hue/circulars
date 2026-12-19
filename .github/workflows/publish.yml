@@ -1,6 +1,9 @@
 name: Publish locked page
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [keys/sealed.json]
 permissions:
   contents: read
   pages: write
@@ -15,19 +18,14 @@ jobs:
       name: github-pages
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
       - name: Build site folder
-        env:
-          SITE_PASSWORD: ${{ secrets.SITE_PASSWORD }}
-          DATA_KEY: ${{ secrets.DATA_KEY }}
         run: |
-          mkdir -p _site
+          test -f keys/sealed.json || { echo "Not ready yet"; exit 1; }
+          mkdir -p _site/keys
           cp index.html list.bin _site/
           cp -r f _site/
+          cp keys/owner.json keys/sealed.json _site/keys/
           touch _site/.nojekyll
-          node tools/make-key.mjs _site/key.json
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
