@@ -1,0 +1,38 @@
+<!DOCTYPE html><html lang="ta"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>Circulars</title>
+<style>body{font-family:system-ui,'Noto Sans Tamil',sans-serif;margin:0;background:#f6f7f9;color:#1d2330}
+.wrap{max-width:900px;margin:auto;padding:16px}#lock{max-width:340px;margin:18vh auto;text-align:center;padding:0 16px}
+input,select{font-size:16px;padding:11px;box-sizing:border-box;border:1px solid #c9ced8;border-radius:10px;background:#fff}
+#pw,#q{width:100%}button{font-size:16px;padding:11px 18px;margin-top:10px;border:0;border-radius:10px;background:#1f5fbf;color:#fff;width:100%}
+.err{color:#b3261e;min-height:1.4em;margin-top:8px}.card{background:#fff;border-radius:12px;padding:12px 14px;margin:8px 0;box-shadow:0 1px 2px #0001}
+.meta{font-size:13px;color:#5b6475}.s{margin:4px 0}.open{background:none;color:#1f5fbf;padding:0;width:auto;margin:0;font-size:15px;text-decoration:underline}
+#app{display:none}.row{display:flex;gap:8px;margin-top:8px}.row select{flex:1}.none{font-size:13px;color:#8a92a3}</style></head>
+<body><div id="lock"><h2>🔒 Circulars</h2><input id="pw" type="password" placeholder="Password" autocomplete="current-password">
+<button id="go">Open</button><div class="err" id="err"></div></div>
+<div class="wrap" id="app"><h2>Circulars</h2><input id="q" placeholder="Search subject, IGR number or year">
+<div class="row"><select id="cat"><option value="">All types</option><option>Circulars</option><option>Seniority &amp; staff</option><option>Court orders</option><option>RTI orders</option></select>
+<select id="yr"><option value="">All years</option></select></div><p class="meta" id="count"></p><div id="list"></div></div>
+<script>
+const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));let K,rows=[];
+async function dec(buf){const u=new Uint8Array(buf);return crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},K,u.slice(12));}
+async function unlock(){const e=document.getElementById('err');e.textContent='Opening…';try{
+const kj=await (await fetch('key.json',{cache:'no-store'})).json();
+const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(document.getElementById('pw').value),'PBKDF2',false,['deriveKey']);
+const w=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(kj.salt),iterations:kj.iter,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
+const raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(kj.iv)},w,b64(kj.wrapped));
+K=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);}catch(x){e.textContent='Wrong password';return;}
+rows=JSON.parse(new TextDecoder().decode(await dec(await (await fetch('list.bin')).arrayBuffer())));
+document.getElementById('lock').style.display='none';document.getElementById('app').style.display='block';
+[...new Set(rows.map(r=>r.y).filter(Boolean))].sort().reverse().forEach(y=>{const o=document.createElement('option');o.value=o.textContent=y;document.getElementById('yr').append(o)});show();}
+function esc(s){return String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function show(){const q=document.getElementById('q').value.toLowerCase().trim(),y=document.getElementById('yr').value,k=document.getElementById('cat').value;
+const f=rows.filter(r=>(!y||r.y===y)&&(!k||r.c===k)&&(!q||(r.s+' '+r.n+' '+r.y+' '+r.d).toLowerCase().includes(q)));
+document.getElementById('count').textContent=f.length+' documents';
+document.getElementById('list').innerHTML=f.slice(0,300).map(r=>`<div class="card"><div class="meta">${esc(r.y)} · ${esc(r.c)}${r.n?' · '+esc(r.n):''}${r.d?' · '+esc(r.d):''}</div><div class="s">${esc(r.s)}</div>${r.f?`<button class="open" data-f="${esc(r.f)}" data-m="${esc(r.m)}" data-x="${esc(r.x)}">Open file</button>`:'<span class="none">File not on this page</span>'}</div>`).join('');}
+document.getElementById('list').onclick=async ev=>{const t=ev.target.closest('.open');if(!t)return;t.textContent='Opening…';
+try{const pt=await dec(await (await fetch('f/'+t.dataset.f+'.bin')).arrayBuffer());const url=URL.createObjectURL(new Blob([pt],{type:t.dataset.m}));
+const a=document.createElement('a');a.href=url;a.download='circular-'+t.dataset.f+'.'+t.dataset.x;if(t.dataset.x!=='doc'){a.target='_blank';a.removeAttribute('download');}
+document.body.append(a);a.click();a.remove();t.textContent='Open file';}catch(x){t.textContent='Could not open';}};
+document.getElementById('go').onclick=unlock;document.getElementById('pw').onkeydown=e=>{if(e.key==='Enter')unlock()};
+document.getElementById('q').oninput=show;document.getElementById('yr').onchange=show;document.getElementById('cat').onchange=show;
+</script></body></html>
