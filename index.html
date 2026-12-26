@@ -38,7 +38,7 @@ main{max-width:960px;margin:auto;padding:14px 16px 40px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin:10px 0;display:flex;flex-direction:column;gap:8px}
 .tags{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .badge{font-size:12.5px;font-weight:600;padding:3px 10px;border-radius:999px}
-.b-Circulars{color:var(--c1);background:var(--c1b)}.b-Seniority{color:var(--c2);background:var(--c2b)}.b-Court{color:var(--c3);background:var(--c3b)}.b-RTI{color:var(--c4);background:var(--c4b)}
+.b-Circulars{color:var(--c1);background:var(--c1b)}.b-Seniority{color:var(--c2);background:var(--c2b)}.b-Court{color:var(--c3);background:var(--c3b)}.b-RTI{color:var(--c4);background:var(--c4b)}.b-Land{color:#0e7490;background:#e0f4f8}.b-Revenue{color:#a16207;background:#fdf6d8}.b-Legal{color:#be185d;background:#fce7f3}.b-Forms{color:#4d7c0f;background:#ecf7dc}.src{font-size:12px;color:var(--faint);border:1px solid var(--line);border-radius:999px;padding:2px 8px}
 .num{font-size:13.5px;font-weight:600;background:var(--chip);padding:3px 10px;border-radius:8px;letter-spacing:.2px}
 .date{font-size:13.5px;color:var(--muted)}
 .subj{font-size:17px;font-weight:500;line-height:1.45;margin:0;word-break:break-word}
@@ -78,32 +78,33 @@ const a=await crypto.subtle.deriveKey({name:'HKDF',hash:'SHA-256',salt:new Uint8
 const raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(sl.iv)},a,b64(sl.ct));
 K=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);}catch(x){e.textContent='Wrong password';return;}
 rows=JSON.parse(new TextDecoder().decode(await dec(await (await fetch('list.bin')).arrayBuffer())));
-rows.forEach(r=>{r._k=sortKey(r);r._t=(r.s+' '+r.n+' '+r.y+' '+r.d).toLowerCase();});
+rows.forEach(r=>{r._k=sortKey(r);r._t=(r.s+' '+r.n+' '+r.y+' '+r.d+' '+(r.t||'')+' '+r.c).toLowerCase();});
 document.getElementById('pw').value='';e.textContent='';
 document.getElementById('lock').style.display='none';document.getElementById('app').style.display='block';
 document.getElementById('total').textContent=rows.length+' documents';
 [...new Set(rows.map(r=>r.y).filter(Boolean))].sort().reverse().forEach(y=>{const o=document.createElement('option');o.value=o.textContent=y;document.getElementById('yr').append(o)});
 chips();show();}
-const CATS=['Circulars','Seniority & staff','Court orders','RTI orders'];let cat='',limit=60;
+const CATS=[['Circulars','Circulars & G.O.s',['Circulars']],['Land','Land laws & Acts',['Land laws & Acts']],['Revenue','Revenue dept',['Revenue']],['Legal','Legal heir',['Legal heir']],['Court','Court orders',['Court orders']],['RTI','RTI',['RTI orders','RTI']],['Forms','Model deeds & forms',['Forms & deeds']],['Seniority','Seniority & staff',['Seniority & staff']]];let cat='',limit=60;
+const inCat=(r,k)=>{const c=CATS.find(x=>x[0]===k);return c?c[2].includes(r.c):true};const catKey=r=>{const c=CATS.find(x=>x[2].includes(r.c));return c?c[0]:'Circulars'};const catName=r=>{const c=CATS.find(x=>x[2].includes(r.c));return c?c[1]:r.c};
 function sortKey(r){const m=String(r.d||'').match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/);if(m)return +(m[3]+m[2].padStart(2,'0')+m[1].padStart(2,'0'));const y=parseInt(r.y);return y?y*10000:0;}
 function esc(s){return String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 function hl(s,q){s=esc(s);if(!q)return s;const t=esc(q).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');return s.replace(new RegExp(t,'gi'),m=>'<mark>'+m+'</mark>');}
-function chips(){const c=document.getElementById('chips');const n=k=>rows.filter(r=>r.c===k).length;
-c.innerHTML=`<button class="chip${cat?'':' on'}" data-c="">All<b>${rows.length}</b></button>`+CATS.map(k=>`<button class="chip${cat===k?' on':''}" data-c="${esc(k)}">${esc(k)}<b>${n(k)}</b></button>`).join('');}
+function chips(){const c=document.getElementById('chips');const n=k=>rows.filter(r=>inCat(r,k)).length;
+c.innerHTML=`<button class="chip${cat?'':' on'}" data-c="">All<b>${rows.length}</b></button>`+CATS.filter(x=>n(x[0])).map(x=>`<button class="chip${cat===x[0]?' on':''}" data-c="${esc(x[0])}">${esc(x[1])}<b>${n(x[0])}</b></button>`).join('');}
 function filtered(){const q=document.getElementById('q').value.toLowerCase().trim(),y=document.getElementById('yr').value,s=document.getElementById('sort').value;
-const f=rows.filter(r=>(!y||r.y===y)&&(!cat||r.c===cat)&&(!q||r._t.includes(q)));f.sort((a,b)=>s==='old'?a._k-b._k:b._k-a._k);return f;}
+const f=rows.filter(r=>(!y||r.y===y)&&(!cat||inCat(r,cat))&&(!q||r._t.includes(q)));f.sort((a,b)=>s==='old'?a._k-b._k:b._k-a._k);return f;}
 function show(){const qv=document.getElementById('q').value.trim();document.getElementById('clr').style.display=qv?'block':'none';
 const f=filtered();document.getElementById('count').innerHTML='<strong>'+f.length+'</strong> '+(f.length===1?'document':'documents');
 const L=document.getElementById('list');
 if(!f.length){L.innerHTML='<div class="empty">Nothing found. Try fewer words, or just the number.</div>';document.getElementById('more').style.display='none';return;}
-L.innerHTML=f.slice(0,limit).map(r=>`<div class="card"><div class="cbody"><div class="tags"><span class="badge b-${esc((r.c||'').split(' ')[0])}">${esc(r.c)}</span>${r.n?`<span class="num">${hl(r.n,qv)}</span>`:''}<span class="date">${r.d?hl(r.d,qv):hl(r.y,qv)}</span></div><p class="subj">${hl(r.s,qv)}</p></div><div class="foot">${r.f?`<button class="open" data-f="${esc(r.f)}" data-m="${esc(r.m)}" data-x="${esc(r.x)}">Open file</button>`:'<span class="none">File kept in Drive</span>'}</div></div>`).join('');
+L.innerHTML=f.slice(0,limit).map(r=>`<div class="card"><div class="cbody"><div class="tags"><span class="badge b-${catKey(r)}">${esc(catName(r))}</span>${r.o?'<span class="src">Telegram</span>':''}${r.n?`<span class="num">${hl(r.n,qv)}</span>`:''}<span class="date">${r.d?hl(r.d,qv):hl(r.y,qv)}</span></div><p class="subj">${hl(r.s,qv)}</p></div><div class="foot">${r.f?`<button class="open" data-f="${esc(r.f)}" data-m="${esc(r.m)}" data-x="${esc(r.x)}">Open file</button>`:'<span class="none">File kept in Drive</span>'}</div></div>`).join('');
 document.getElementById('more').style.display=f.length>limit?'block':'none';}
 function reset(){limit=60;show();}
 document.getElementById('chips').onclick=ev=>{const t=ev.target.closest('.chip');if(!t)return;cat=t.dataset.c;chips();reset();};
 document.getElementById('more').onclick=()=>{limit+=60;show();};
 document.getElementById('list').onclick=async ev=>{const t=ev.target.closest('.open');if(!t)return;t.textContent='Opening…';t.disabled=true;
 try{const pt=await dec(await (await fetch('f/'+t.dataset.f+'.bin')).arrayBuffer());const url=URL.createObjectURL(new Blob([pt],{type:t.dataset.m}));
-const a=document.createElement('a');a.href=url;a.download='circular-'+t.dataset.f+'.'+t.dataset.x;if(t.dataset.x!=='doc'){a.target='_blank';a.removeAttribute('download');}
+const a=document.createElement('a');a.href=url;a.download='circular-'+t.dataset.f+'.'+t.dataset.x;if(!['doc','docx'].includes(t.dataset.x)){a.target='_blank';a.removeAttribute('download');}
 document.body.append(a);a.click();a.remove();t.textContent='Open file';}catch(x){t.textContent='Could not open';}t.disabled=false;};
 document.getElementById('go').onclick=unlock;document.getElementById('pw').onkeydown=e=>{if(e.key==='Enter')unlock()};
 document.getElementById('eye').onclick=()=>{const p=document.getElementById('pw'),s=p.type==='password';p.type=s?'text':'password';document.getElementById('eye').textContent=s?'Hide':'Show';};
