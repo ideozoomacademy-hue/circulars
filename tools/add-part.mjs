@@ -2,7 +2,7 @@
 // Each part gets its own fresh data key, sealed to the owner's public key (keys/owner.json),
 // so only the site password can open it. The key is never written to disk.
 // Usage: node tools/add-part.mjs <rows.json> <partName>
-//   rows.json: [{y,n,d,s,t,c,o, file:"/path/to/file", m:"mime", x:"ext", replaces:true}]
+//   rows.json: [{y,n,d,s,t,c,o, sm (short note shown under the title), file:"/path/to/file", m:"mime", x:"ext", replaces:true (hides an older row with the same subject, number and date)}]
 // Writes f/<part>-key.json, f/<part>-list.bin, f/<part>-0001.bin ... and adds <part> to f/parts.json.
 import { webcrypto as c, randomBytes } from 'node:crypto'; import fs from 'node:fs';
 const [rowsPath, part] = process.argv.slice(2);
@@ -23,6 +23,7 @@ async function enc(buf) { const iv = randomBytes(12); return Buffer.concat([iv, 
 const rows = JSON.parse(fs.readFileSync(rowsPath, 'utf8')); const out = []; let n = 0;
 for (const r of rows) {
   const o = {y: r.y || '', n: r.n || '', d: r.d || '', s: r.s || '', t: r.t || '', c: r.c, o: r.o || ''};
+  if (r.sm) o.sm = r.sm;
   if (r.replaces) o.r = 1;
   if (r.file) { n++; const id = `${part}-${String(n).padStart(4, '0')}`; fs.writeFileSync(`f/${id}.bin`, await enc(fs.readFileSync(r.file))); o.f = id; o.m = r.m; o.x = r.x; }
   out.push(o);
