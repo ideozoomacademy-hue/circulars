@@ -22,6 +22,7 @@ raw.fill(0);
 async function enc(buf) { const iv = randomBytes(12); return Buffer.concat([iv, Buffer.from(await c.subtle.encrypt({name:'AES-GCM', iv}, K, buf))]); }
 const rows = JSON.parse(fs.readFileSync(rowsPath, 'utf8')); const out = []; let n = 0;
 for (const r of rows) {
+  if (r.a) { out.push({a: 1, k: r.k, sm: r.sm}); continue; } // a note only, added to an older row whose key matches
   const o = {y: r.y || '', n: r.n || '', d: r.d || '', s: r.s || '', t: r.t || '', c: r.c, o: r.o || ''};
   if (r.sm) o.sm = r.sm;
   if (r.replaces) o.r = 1;
