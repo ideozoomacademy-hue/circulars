@@ -85,7 +85,7 @@ document.getElementById('lock').style.display='none';document.getElementById('ap
 document.getElementById('total').textContent=rows.length+' documents';
 [...new Set(rows.map(r=>r.y).filter(Boolean))].sort().reverse().forEach(y=>{const o=document.createElement('option');o.value=o.textContent=y;document.getElementById('yr').append(o)});
 chips();show();}
-const CATS=[['Circulars','Circulars & G.O.s',['Circulars']],['Land','Land laws & Acts',['Land laws & Acts']],['Revenue','Revenue dept',['Revenue']],['Legal','Legal heir',['Legal heir']],['Court','Court orders',['Court orders']],['RTI','RTI',['RTI orders','RTI']],['Forms','Model deeds & forms',['Forms & deeds']],['Seniority','Seniority & staff',['Seniority & staff']]];let cat='',limit=60;
+const CATS=[['Circulars','Circulars & G.O.s',['Circulars']],['Land','Land laws & Acts',['Land laws & Acts']],['Revenue','Revenue dept',['Revenue']],['Legal','Legal heir',['Legal heir']],['Court','Court orders',['Court orders']],['CCRA','CCRA orders',['CCRA orders']],['RTI','RTI',['RTI orders','RTI']],['Forms','Model deeds & forms',['Forms & deeds']],['Seniority','Seniority & staff',['Seniority & staff']]];let cat='',limit=60;
 const inCat=(r,k)=>{const c=CATS.find(x=>x[0]===k);return c?c[2].includes(r.c):true};const catKey=r=>{const c=CATS.find(x=>x[2].includes(r.c));return c?c[0]:'Circulars'};const catName=r=>{const c=CATS.find(x=>x[2].includes(r.c));return c?c[1]:r.c};
 function sortKey(r){const m=String(r.d||'').match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/);if(m)return +(m[3]+m[2].padStart(2,'0')+m[1].padStart(2,'0'));const y=parseInt(r.y);return y?y*10000:0;}
 function esc(s){return String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
